@@ -1,5 +1,13 @@
 # WinTabs changelog
 
+## 1.1.2
+
+- Fix tabs that sometimes needed several clicks or shortcut presses to activate, especially apps that embed other windows such as mRemoteNG with TightVNC.
+- Keep dialogs with the window that owns them instead of giving them their own tab.
+- Moving a tab to another group with "Move to group" or Ctrl + Shift + number keeps focus in the current group.
+- Save settings safely when several changes happen at once, and keep the log across launches.
+- Fix the -v and -vv command-line switches, which did not turn on detailed logging.
+
 ## 1.1.1
 
 - Remove custom colors from outer group tabs. The active-tab color setting is unchanged.
