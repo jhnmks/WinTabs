@@ -150,14 +150,14 @@ namespace wintabs.Tests
                     Assert.AreSame(container, groupHit?.DataContext);
                     Assert.IsNull(TilingOverlayRenderer.FindGroupTab(ungrouped,
                         ungroupedButton.TranslatePoint(new Point(5, 5), ungrouped)));
-                    Assert.AreEqual(0.55, ungroupedButton.Opacity);
+                    Assert.AreEqual(0.9, ungroupedButton.Opacity);
                     var ungroupedText = Descendants(ungroupedButton).OfType<TextBlock>().Single(t => t.Text == "Ungrouped");
                     Assert.IsTrue(ungroupedText.DesiredSize.Height <= ungroupedButton.ActualHeight);
                     group.HasFocus = true;
                     Assert.AreEqual(1.0, ungroupedButton.Opacity);
                     var workButton = Descendants(ungrouped).OfType<Button>()
                         .Single(b => Descendants(b).Contains(work));
-                    Assert.AreEqual(0.55, workButton.Opacity);
+                    Assert.AreEqual(0.9, workButton.Opacity);
                     var badgeStyle = Application.Current.FindResource("GroupNumberBadgeStyle");
                     foreach (var (button, number) in new[] { (workButton, "2"), (ungroupedButton, "1") })
                     {

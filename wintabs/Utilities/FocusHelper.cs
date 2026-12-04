@@ -73,7 +73,25 @@ namespace wintabs.Utilities
         {
             int version = Interlocked.Increment(ref s_activationVersion);
             return ActivateTabAsync(hwnd, ActiveRoot, TryActivate,
-                () => version == Volatile.Read(ref s_activationVersion) && canRetry(), () => Task.Delay(50));
+                () => version == Volatile.Read(ref s_activationVersion) && canRetry(), () => Task.Delay(50), BringToTop);
+        }
+
+        /// <summary>
+        /// Puts an activated window in front of the other windows. Activating a window normally does this, but not
+        /// when the activation ends up in a window another app embedded in it (such as a TightVNC viewer inside
+        /// mRemoteNG): the app is then active while still hidden behind the previous tab.
+        /// </summary>
+        private static void BringToTop(IntPtr hwnd) =>
+            PInvoke.SetWindowPos(new(hwnd), new(), 0, 0, 0, 0,
+                SetWindowPos_uFlags.SWP_NOMOVE | SetWindowPos_uFlags.SWP_NOSIZE | SetWindowPos_uFlags.SWP_NOACTIVATE);
+
+        internal static async Task<ActivationResult> ActivateTabAsync(IntPtr hwnd, Func<IntPtr> foreground,
+            Func<IntPtr, bool> activate, Func<bool> stillRequested, Func<Task> wait, Action<IntPtr> bringToTop)
+        {
+            var result = await ActivateTabAsync(hwnd, foreground, activate, stillRequested, wait);
+            if (result == ActivationResult.Activated)
+                bringToTop(hwnd);
+            return result;
         }
 
         internal static async Task<ActivationResult> ActivateTabAsync(IntPtr hwnd, Func<IntPtr> foreground,

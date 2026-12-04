@@ -8,7 +8,8 @@ namespace wintabs.Models
     public sealed record FocusBorderSwatch(string Name, uint? Latte, uint? Mocha)
     {
         // Share of the swatch color mixed into the theme base; the rest is the base itself.
-        private const double LightStrength = 0.30;
+        // Dark is at its limit: a stronger tint of the lightest swatches makes white text hard to read.
+        private const double LightStrength = 0.50;
         private const double DarkStrength = 0.38;
         private static readonly Color LightBase = Colors.White;
         private static readonly Color DarkBase = Color.FromRgb(0x2B, 0x2B, 0x2B);
@@ -17,7 +18,7 @@ namespace wintabs.Models
         public Brush MochaBrush => CreateBrush(true);
 
         /// <summary>
-        /// A soft pastel tint of the swatch that keeps text on top of it readable.
+        /// A clear tint of the swatch that stands out from inactive tabs and keeps text on top of it readable.
         /// </summary>
         public Brush CreateBrush(bool dark)
         {

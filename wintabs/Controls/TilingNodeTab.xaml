@@ -12,7 +12,7 @@
         <ResourceDictionary>
             <Style TargetType="{x:Type Button}" x:Key="TabButton">
                 <Setter Property="Background" Value="Transparent" />
-                <Setter Property="Opacity" Value="0.55" />
+                <Setter Property="Opacity" Value="0.9" />
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="Button">
@@ -35,7 +35,7 @@
                 <Setter Property="TextBlock.Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
                 <Style.Triggers>
                     <Trigger Property="IsMouseOver" Value="True">
-                        <Setter Property="Opacity" Value="0.8" />
+                        <Setter Property="Opacity" Value="0.96" />
                         <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
                     </Trigger>
                     <DataTrigger Binding="{Binding IsActiveTab}" Value="True">

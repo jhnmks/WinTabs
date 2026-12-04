@@ -57,6 +57,20 @@ namespace wintabs.Tests.Utilities
             Assert.AreEqual(1, attempts);
         }
 
+        [DataTestMethod]
+        [DataRow(true)]
+        [DataRow(false)]
+        public async Task OnlyActivatedWindowIsBroughtToTop(bool accepted)
+        {
+            // An already active window is raised too: it can be active but hidden behind another tab.
+            IntPtr current = accepted ? new(2) : new(1);
+            IntPtr raised = IntPtr.Zero;
+            var result = await FocusHelper.ActivateTabAsync(new(2), () => current, _ => false,
+                () => true, () => Task.CompletedTask, hwnd => raised = hwnd);
+            Assert.AreEqual(accepted ? FocusHelper.ActivationResult.Activated : FocusHelper.ActivationResult.Refused, result);
+            Assert.AreEqual(accepted ? new IntPtr(2) : IntPtr.Zero, raised);
+        }
+
         [TestMethod]
         public async Task PersistentRefusalStopsAfterOneRetry()
         {
