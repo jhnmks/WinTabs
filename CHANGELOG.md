@@ -1,5 +1,10 @@
 # WinTabs changelog
 
+## 1.1.3
+
+- Fix tabs that became active but stayed hidden behind other windows, such as mRemoteNG with an embedded TightVNC viewer.
+- Make inactive tab titles easier to read and the active tab color stronger in the light theme.
+
 ## 1.1.2
 
 - Fix tabs that sometimes needed several clicks or shortcut presses to activate, especially apps that embed other windows such as mRemoteNG with TightVNC.
