@@ -117,9 +117,9 @@ namespace wintabs.Utilities
         /// </summary>
         public int Size { get { return _size; } }
 
-        public int Count => throw new NotImplementedException();
+        public int Count => Size;
 
-        public bool IsReadOnly => throw new NotImplementedException();
+        public bool IsReadOnly => false;
 
         /// <summary>
         /// Element at the front of the buffer - this[0].
@@ -156,7 +156,7 @@ namespace wintabs.Utilities
                 {
                     throw new IndexOutOfRangeException(string.Format("Cannot access index {0}. Buffer is empty", index));
                 }
-                if (index >= _size)
+                if (index < 0 || index >= _size)
                 {
                     throw new IndexOutOfRangeException(string.Format("Cannot access index {0}. Buffer size is {1}", index, _size));
                 }
@@ -169,7 +169,7 @@ namespace wintabs.Utilities
                 {
                     throw new IndexOutOfRangeException(string.Format("Cannot access index {0}. Buffer is empty", index));
                 }
-                if (index >= _size)
+                if (index < 0 || index >= _size)
                 {
                     throw new IndexOutOfRangeException(string.Format("Cannot access index {0}. Buffer size is {1}", index, _size));
                 }
@@ -345,7 +345,7 @@ namespace wintabs.Utilities
 
         public void Clear()
         {
-            Array.Fill(_buffer, default);
+            Array.Fill(_buffer, default!);
             _size = 0;
             _start = 0;
             _end = 0;
@@ -353,17 +353,47 @@ namespace wintabs.Utilities
 
         public bool Contains(T item)
         {
-            return this.Contains(item);
+            var comparer = EqualityComparer<T>.Default;
+            foreach (var value in this)
+            {
+                if (comparer.Equals(value, item))
+                    return true;
+            }
+            return false;
         }
 
         public void CopyTo(T[] array, int arrayIndex)
         {
-            throw new NotImplementedException();
+            ArgumentNullException.ThrowIfNull(array);
+            if (arrayIndex < 0)
+                throw new ArgumentOutOfRangeException(nameof(arrayIndex));
+            if (array.Length - arrayIndex < Size)
+                throw new ArgumentException("The destination array does not have enough space.", nameof(array));
+
+            foreach (var item in this)
+                array[arrayIndex++] = item;
         }
 
         public bool Remove(T item)
         {
-            throw new NotImplementedException();
+            var comparer = EqualityComparer<T>.Default;
+            int index = 0;
+            while (index < Size && !comparer.Equals(this[index], item))
+                index++;
+            if (index == Size)
+                return false;
+
+            for (int i = index; i < Size - 1; i++)
+                this[i] = this[i + 1];
+
+            int last = InternalIndex(Size - 1);
+            _buffer[last] = default!;
+            if (--_end < 0)
+                _end = Capacity - 1;
+            _size--;
+            if (_size == 0)
+                _start = _end = 0;
+            return true;
         }
         #endregion
     }

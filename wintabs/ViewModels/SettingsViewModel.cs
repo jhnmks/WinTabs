@@ -31,28 +31,7 @@ namespace wintabs.ViewModels
             get => m_runsAtStartup;
             set
             {
-                if (value)
-                {
-                    Autostart.EnableAsync()
-                        .ContinueWith(t =>
-                        {
-                            Dispatcher.Invoke(() =>
-                            {
-                                SetField(ref m_runsAtStartup, t.Result, nameof(RunsAtStartup));
-                            });
-                        });
-                }
-                else
-                {
-                    Autostart.DisableAsync()
-                        .ContinueWith(t =>
-                        {
-                            Dispatcher.Invoke(() =>
-                            {
-                                SetField(ref m_runsAtStartup, !t.Result, nameof(RunsAtStartup));
-                            });
-                        });
-                }
+                _ = UpdateRunsAtStartupAsync(value);
             }
         }
 
@@ -124,6 +103,7 @@ namespace wintabs.ViewModels
         private bool m_runsAtStartup;
         private bool m_notifyVirtualDesktopServiceIncompatibility;
         private readonly IDisposable m_subscription;
+        private readonly AutostartUpdateCoordinator m_autostart;
         private bool m_isInit = false;
         private AppearanceMode m_appearance;
         private int m_panelHeight;
@@ -138,6 +118,13 @@ namespace wintabs.ViewModels
 
         public SettingsViewModel(IObservableFileEntity<Settings> observable)
         {
+            m_autostart = new(async enabled =>
+            {
+                if (enabled)
+                    await Autostart.EnableAsync();
+                else
+                    await Autostart.DisableAsync();
+            }, Autostart.IsEnabled);
             var dispatcher = Dispatcher.CurrentDispatcher;
             Model = observable;
             m_subscription = observable
@@ -174,6 +161,22 @@ namespace wintabs.ViewModels
                 });
             });
 
+        }
+
+        private async System.Threading.Tasks.Task UpdateRunsAtStartupAsync(bool enabled)
+        {
+            try
+            {
+                var result = await m_autostart.RequestAsync(enabled);
+                if (result.Error != null)
+                    m_logger.Error(result.Error, "Could not change the startup setting");
+                if (result.IsCurrent && result.IsEnabled is bool actual)
+                    await Dispatcher.InvokeAsync(() => SetField(ref m_runsAtStartup, actual, nameof(RunsAtStartup)));
+            }
+            catch (Exception ex)
+            {
+                m_logger.Error(ex, "Could not update the startup setting display");
+            }
         }
 
         protected override void NotifyPropertyChanged([CallerMemberName] string? propertyName = null)

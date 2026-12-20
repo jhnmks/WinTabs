@@ -1,10 +1,57 @@
 ﻿using System;
+using System.Threading;
 using System.Threading.Tasks;
 
 using Microsoft.Win32;
 
 namespace wintabs.Utilities
 {
+    internal sealed record AutostartUpdateResult(bool IsCurrent, bool? IsEnabled, Exception? Error);
+
+    /// <summary>Serializes startup-setting writes and lets only the newest request update the UI.</summary>
+    internal sealed class AutostartUpdateCoordinator(Func<bool, Task> apply, Func<bool> read)
+    {
+        private readonly SemaphoreSlim m_gate = new(1, 1);
+        private int m_latestRequest;
+
+        public async Task<AutostartUpdateResult> RequestAsync(bool enabled)
+        {
+            int request = Interlocked.Increment(ref m_latestRequest);
+            await m_gate.WaitAsync();
+            try
+            {
+                if (request != Volatile.Read(ref m_latestRequest))
+                    return new(false, null, null);
+
+                Exception? error = null;
+                try
+                {
+                    await apply(enabled);
+                }
+                catch (Exception ex)
+                {
+                    error = ex;
+                }
+
+                bool? actual = null;
+                try
+                {
+                    actual = read();
+                }
+                catch (Exception ex)
+                {
+                    error = error == null ? ex : new AggregateException(error, ex);
+                }
+
+                return new(request == Volatile.Read(ref m_latestRequest), actual, error);
+            }
+            finally
+            {
+                m_gate.Release();
+            }
+        }
+    }
+
     /// <summary>
     /// Starts WinTabs at sign-in through the current user's Run registry key.
     /// </summary>

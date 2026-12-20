@@ -80,5 +80,49 @@ namespace wintabs.Tests.Utilities
             Assert.AreEqual(FocusHelper.ActivationResult.Refused, result);
             Assert.AreEqual(2, attempts);
         }
+
+        [TestMethod]
+        public async Task SlowActivationCanSucceedOnTheFinalCheck()
+        {
+            IntPtr current = new(1), target = new(2);
+            int checks = 0, attempts = 0;
+            var result = await FocusHelper.ActivateTabAsync(target, () =>
+            {
+                if (++checks == FocusHelper.ActivationCheckCount)
+                    current = target;
+                return current;
+            }, _ => { attempts++; return true; }, () => true, () => Task.CompletedTask);
+
+            Assert.AreEqual(FocusHelper.ActivationResult.Activated, result);
+            Assert.AreEqual(FocusHelper.ActivationCheckCount, checks);
+            Assert.AreEqual(2, attempts);
+        }
+
+        [TestMethod]
+        public async Task PersistentRefusalUsesTheBoundedNumberOfChecks()
+        {
+            int checks = 0;
+            var result = await FocusHelper.ActivateTabAsync(new(2), () => { checks++; return new(1); },
+                _ => true, () => true, () => Task.CompletedTask);
+
+            Assert.AreEqual(FocusHelper.ActivationResult.Refused, result);
+            Assert.AreEqual(FocusHelper.ActivationCheckCount + 1, checks); // Initial foreground plus verification checks.
+        }
+
+        [TestMethod]
+        public async Task UnrelatedForegroundChangeCancelsWithoutAnotherActivationAttempt()
+        {
+            IntPtr current = new(1);
+            int attempts = 0;
+            var result = await FocusHelper.ActivateTabAsync(new(2), () => current,
+                _ => { attempts++; return true; }, () => true, () =>
+                {
+                    current = new(3);
+                    return Task.CompletedTask;
+                });
+
+            Assert.AreEqual(FocusHelper.ActivationResult.Superseded, result);
+            Assert.AreEqual(1, attempts);
+        }
     }
 }

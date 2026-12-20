@@ -9,6 +9,9 @@ namespace wintabs.Utilities
 {
     internal static class FocusHelper
     {
+        internal const int ActivationCheckCount = 6;
+        internal const int ActivationRetryCheck = 2;
+
         /// <summary>
         /// Marks keyboard input that WinTabs injects itself, so its own keyboard hook can ignore it.
         /// </summary>
@@ -102,16 +105,16 @@ namespace wintabs.Utilities
                 return ActivationResult.Activated;
             // A successful SetForegroundWindow can still be pending on the target's UI thread.
             activate(hwnd);
-            for (int i = 0; i <= 2; i++)
+            for (int i = 0; i < ActivationCheckCount; i++)
             {
                 var current = foreground();
                 if (current == hwnd)
                     return ActivationResult.Activated;
                 if (!stillRequested() || current != previous && current != IntPtr.Zero)
                     return ActivationResult.Superseded;
-                if (i == 2)
+                if (i == ActivationCheckCount - 1)
                     break;
-                if (i == 1 && current == previous)
+                if (i == ActivationRetryCheck && (current == previous || current == IntPtr.Zero))
                     activate(hwnd);
                 await wait();
             }

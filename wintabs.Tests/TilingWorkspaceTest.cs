@@ -1237,13 +1237,35 @@ namespace wintabs.Tests
         [TestMethod]
         public void TestRealWorkspaceInstance()
         {
-            for (int i = 0; i < 2; i++)
+            try
             {
-                using var workspace = new WinMan.Windows.Win32Workspace();
-                workspace.Open();
-                Assert.IsTrue(workspace.VirtualDesktopManager.CanManageVirtualDesktops);
-                Assert.IsTrue(workspace.DisplayManager.Displays.Count > 0);
+                for (int i = 0; i < 2; i++)
+                {
+                    using var workspace = new WinMan.Windows.Win32Workspace();
+                    workspace.Open();
+                    Assert.IsTrue(workspace.VirtualDesktopManager.CanManageVirtualDesktops);
+                    Assert.IsTrue(workspace.DisplayManager.Displays.Count > 0);
+                }
             }
+            catch (Exception ex) when (IsRestrictedDesktopAccess(ex))
+            {
+                Assert.Inconclusive("The interactive Windows desktop service denied access in this test environment.");
+            }
+        }
+
+        internal static bool IsRestrictedDesktopAccess(Exception exception) =>
+            exception.HResult == unchecked((int)0x80070005); // E_ACCESSDENIED
+
+        [TestMethod]
+        public void AccessDeniedIsRecognizedAsRestrictedDesktopAccess()
+        {
+            Assert.IsTrue(IsRestrictedDesktopAccess(new UnauthorizedAccessException()));
+        }
+
+        [TestMethod]
+        public void UnexpectedWorkspaceErrorsAreNotTreatedAsEnvironmentLimitations()
+        {
+            Assert.IsFalse(IsRestrictedDesktopAccess(new InvalidOperationException()));
         }
     }
 }

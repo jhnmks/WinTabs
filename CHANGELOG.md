@@ -1,5 +1,11 @@
 # WinTabs changelog
 
+## 1.5.0
+
+- Give slow apps more time to come to the front when you switch tabs, retrying once if needed.
+- Fix the start-with-Windows setting when it is switched on and off quickly.
+- Fix internal log buffer operations that could crash or were not implemented.
+
 ## 1.1.3
 
 - Fix tabs that became active but stayed hidden behind other windows, such as mRemoteNG with an embedded TightVNC viewer.
